@@ -1,0 +1,241 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متجر وصلة</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial;background:#f5f6f8;color:#222}
+header{background:#123b35;color:white;padding:22px;text-align:center}
+header h1{margin:0;font-size:30px}
+header p{margin:8px 0 0;color:#d8eee8}
+nav{background:white;padding:13px;text-align:center;position:sticky;top:0;z-index:5;box-shadow:0 2px 7px #ddd}
+button{border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-size:15px}
+.cart-btn{background:#123b35;color:white}
+.container{max-width:1100px;margin:22px auto;padding:12px}
+h2{margin:20px 0}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:17px}
+.product{background:white;border-radius:13px;overflow:hidden;box-shadow:0 2px 10px #0001}
+.product img{width:100%;height:190px;object-fit:cover;background:#eee}
+.info{padding:13px}
+.info h3{margin:5px 0 10px}
+.price{color:#137b50;font-weight:bold;font-size:19px}
+.add{background:#123b35;color:white;width:100%;margin-top:12px}
+.cart{background:white;border-radius:13px;padding:17px;margin-top:25px}
+.cart-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #eee;padding:12px 0}
+.qty button{background:#e9efec;padding:6px 11px}
+.remove{background:#ffe8e8;color:#a22}
+.total{font-size:21px;font-weight:bold;margin:18px 0}
+.whatsapp{background:#168b50;color:white;width:100%;font-weight:bold}
+.empty{text-align:center;color:#888;padding:20px}
+footer{text-align:center;color:#777;padding:25px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>متجر وصلة</h1>
+<p>أهلاً وسهلاً بكم في متجرنا</p>
+</header>
+
+<nav>
+<button class="cart-btn" onclick="document.getElementById('cart').scrollIntoView({behavior:'smooth'})">
+🛒 سلة المشتريات (<span id="count">0</span>)
+</button>
+</nav>
+
+<main class="container">
+<h2>منتجاتنا</h2>
+<div class="products" id="products"></div>
+
+<section class="cart" id="cart">
+<h2>🛒 سلة المشتريات</h2>
+<div id="cartItems" class="empty">السلة فارغة حالياً</div>
+<div id="total" class="total"></div>
+<button class="whatsapp" onclick="shareCart()">
+مشاركة رابط السلة عبر واتساب
+</button>
+</section>
+</main>
+
+<footer>جميع الحقوق محفوظة © متجر وصلة</footer>
+
+<script>
+
+// =================================
+// هنا تعدّل المنتجات والأسعار والصور
+// =================================
+
+const products = [
+{
+id:1,
+name:"سماعة لاسلكية",
+price:15000,
+image:"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600"
+},
+{
+id:2,
+name:"ساعة ذكية",
+price:20000,
+image:"https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600"
+},
+{
+id:3,
+name:"حقيبة أنيقة",
+price:12000,
+image:"https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600"
+},
+{
+id:4,
+name:"نظارة شمسية",
+price:8000,
+image:"https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=600"
+}
+];
+
+// رقم واتساب صاحب المتجر
+// استبدل الأصفار برقمك مع مفتاح الدولة
+const whatsappNumber = "967XXXXXXXXX";
+
+let cart = {};
+
+// استعادة السلة من الرابط إذا وصل العميل من واتساب
+const params = new URLSearchParams(window.location.search);
+const sharedCart = params.get("cart");
+
+if(sharedCart){
+try{
+const saved = JSON.parse(sharedCart);
+saved.forEach(item=>{
+if(products.some(p=>p.id===item.id)){
+cart[item.id] = Math.max(1,Number(item.qty)||1);
+}
+});
+}catch(e){
+console.log("تعذر قراءة السلة");
+}
+}
+
+// عرض المنتجات
+function showProducts(){
+const area = document.getElementById("products");
+area.innerHTML = "";
+
+products.forEach(p=>{
+area.innerHTML += `
+<div class="product">
+<img src="${p.image}" alt="${p.name}" loading="lazy">
+<div class="info">
+<h3>${p.name}</h3>
+<div class="price">${p.price.toLocaleString("en-US")} ريال</div>
+<button class="add" onclick="addToCart(${p.id})">
+إضافة إلى السلة
+</button>
+</div>
+</div>`;
+});
+}
+
+// إضافة منتج
+function addToCart(id){
+cart[id] = (cart[id]||0)+1;
+showCart();
+}
+
+// تغيير الكمية
+function changeQty(id,amount){
+cart[id] = (cart[id]||0)+amount;
+if(cart[id]<=0) delete cart[id];
+showCart();
+}
+
+// حذف منتج
+function removeItem(id){
+delete cart[id];
+showCart();
+}
+
+// عرض السلة
+function showCart(){
+const area = document.getElementById("cartItems");
+let total = 0;
+let count = 0;
+
+area.innerHTML = "";
+
+const ids = Object.keys(cart);
+
+if(ids.length===0){
+area.innerHTML = "السلة فارغة حالياً";
+area.className = "empty";
+}else{
+area.className = "";
+
+ids.forEach(id=>{
+const p = products.find(x=>x.id==id);
+if(!p)return;
+
+const qty = cart[id];
+const subtotal = p.price*qty;
+total += subtotal;
+count += qty;
+
+area.innerHTML += `
+<div class="cart-item">
+<div>
+<strong>${p.name}</strong><br>
+${p.price.toLocaleString("en-US")} ريال
+</div>
+<div class="qty">
+<button onclick="changeQty(${p.id},-1)">−</button>
+${qty}
+<button onclick="changeQty(${p.id},1)">+</button>
+</div>
+<button class="remove" onclick="removeItem(${p.id})">حذف</button>
+</div>`;
+});
+}
+
+document.getElementById("total").innerText =
+ids.length ? "الإجمالي: "+total.toLocaleString("en-US")+" ريال" : "";
+
+document.getElementById("count").innerText = count;
+}
+
+// إنشاء رابط السلة وإرساله إلى واتساب
+function shareCart(){
+const ids = Object.keys(cart);
+
+if(ids.length===0){
+alert("أضف منتجات إلى السلة أولاً");
+return;
+}
+
+const items = ids.map(id=>({
+id:Number(id),
+qty:cart[id]
+}));
+
+const link = new URL(window.location.href);
+link.search = "";
+link.hash = "";
+link.searchParams.set("cart",JSON.stringify(items));
+
+const message =
+"مرحباً، هذه سلة مشترياتي من متجر وصلة:\n"+
+link.toString();
+
+const url = "https://wa.me/"+whatsappNumber+
+"?text="+encodeURIComponent(message);
+
+window.open(url,"_blank");
+}
+
+showProducts();
+showCart();
+
+</script>
+</body>
+</html>
